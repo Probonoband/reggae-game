@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Beat game — Probono Christmas</title>
+<title>ProBonoGame — Reggae New Year</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -15,7 +15,8 @@
   canvas {
     max-width: 100vw; max-height: 100vh;
     border-radius: 16px;
-    box-shadow: 0 0 80px rgba(230, 57, 70, 0.35), 0 0 40px rgba(255, 214, 10, 0.2);
+    box-shadow: 0 0 80px rgba(230, 57, 70, 0.35),
+                0 0 40px rgba(255, 214, 10, 0.2);
     cursor: pointer; touch-action: none; display: block;
   }
 </style>
@@ -50,19 +51,17 @@ const GROUND_Y = 480;
 const LANES = 3;
 const LANE_WIDTH = 72;
 const LANE_START_X = W / 2 - (LANES * LANE_WIDTH) / 2;
-const LANE_COLORS = ['#22aa44', '#ffcc00', '#e63946'];   // green · yellow · red
-const LANE_GLOWS  = ['#44ff77', '#ffee55', '#ff5566'];
+const LANE_COLORS = ['#22aa44', '#ffcc00', '#e63946'];
 
-// Гармония — имена оставлены только внутри кода для звука
 const CHORDS = [
   { key: 'KeyD', alt: 'Digit1', label: 'D', color: '#22aa44', glow: '#44ff77', lane: 0,
-    freqs: [349.23, 415.30, 523.25], bassFreq: 87.31 },   // Fm
+    freqs: [349.23, 415.30, 523.25], bassFreq: 87.31 },
   { key: 'KeyF', alt: 'Digit2', label: 'F', color: '#ffcc00', glow: '#ffee55', lane: 1,
-    freqs: [277.18, 349.23, 415.30], bassFreq: 69.30 },   // C#
+    freqs: [277.18, 349.23, 415.30], bassFreq: 69.30 },
   { key: 'KeyJ', alt: 'Digit3', label: 'J', color: '#e63946', glow: '#ff5566', lane: 2,
-    freqs: [233.08, 277.18, 349.23], bassFreq: 116.54 },  // Am#
-  { key: 'KeyK', alt: 'Digit4', label: 'K', color: '#ff8800', glow: '#ffaa44', lane: 1,
-    freqs: [261.63, 329.63, 392.00], bassFreq: 65.41 },   // C
+    freqs: [233.08, 277.18, 349.23], bassFreq: 116.54 },
+  { key: 'KeyK', alt: 'Digit4', label: 'K', color: '#ffaa33', glow: '#ffcc44', lane: 1,
+    freqs: [261.63, 329.63, 392.00], bassFreq: 65.41 },
 ];
 
 const KEY_TO_CHORD = {
@@ -74,15 +73,10 @@ const KEY_TO_CHORD = {
 //   STATE
 // ======================================================
 const game = {
-  state: 'start',
-  startTime: 0,
-  notes: [],
-  hits: 0, misses: 0,
-  perfect: 0, good: 0, ok: 0,
-  combo: 0, maxCombo: 0,
-  score: 0, processed: 0,
+  state: 'start', startTime: 0, notes: [],
+  hits: 0, misses: 0, perfect: 0, good: 0, ok: 0,
+  combo: 0, maxCombo: 0, score: 0, processed: 0,
 };
-
 const keyPressed = [false, false, false, false];
 const laneFlash  = [0, 0, 0];
 
@@ -90,8 +84,7 @@ const laneFlash  = [0, 0, 0];
 //   AUDIO
 // ======================================================
 let audioCtx = null, masterGain = null, audioReady = false;
-let audioStartAudioTime = 0;
-let nextBeatToSchedule = 0;
+let audioStartAudioTime = 0, nextBeatToSchedule = 0;
 
 function initAudio() {
   if (!audioCtx) {
@@ -103,7 +96,6 @@ function initAudio() {
   }
   if (audioCtx.state === 'suspended') audioCtx.resume();
 }
-
 function playKick(t) {
   const o = audioCtx.createOscillator(), g = audioCtx.createGain();
   o.frequency.setValueAtTime(120, t);
@@ -113,7 +105,6 @@ function playKick(t) {
   o.connect(g).connect(masterGain);
   o.start(t); o.stop(t + 0.35);
 }
-
 function playSnare(t) {
   const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.2, audioCtx.sampleRate);
   const d = buf.getChannelData(0);
@@ -127,7 +118,6 @@ function playSnare(t) {
   s.connect(f).connect(g).connect(masterGain);
   s.start(t);
 }
-
 function playHiHat(t) {
   const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.04, audioCtx.sampleRate);
   const d = buf.getChannelData(0);
@@ -141,7 +131,6 @@ function playHiHat(t) {
   s.connect(f).connect(g).connect(masterGain);
   s.start(t);
 }
-
 function playBassNote(t, freq, dur) {
   const o = audioCtx.createOscillator(), g = audioCtx.createGain();
   o.type = 'square'; o.frequency.value = freq;
@@ -153,7 +142,6 @@ function playBassNote(t, freq, dur) {
   o.connect(f).connect(g).connect(masterGain);
   o.start(t); o.stop(t + dur + 0.05);
 }
-
 function playSkankChord(t, freqs) {
   for (const freq of freqs) {
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -167,7 +155,6 @@ function playSkankChord(t, freqs) {
     o.start(t); o.stop(t + 0.15);
   }
 }
-
 function playHitChord(chordIndex) {
   if (!audioCtx) return;
   const chord = CHORDS[chordIndex];
@@ -182,7 +169,6 @@ function playHitChord(chordIndex) {
     o.start(t); o.stop(t + 0.30);
   }
 }
-
 function playMissSound() {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
@@ -195,7 +181,6 @@ function playMissSound() {
   o.connect(g).connect(masterGain);
   o.start(t); o.stop(t + 0.2);
 }
-
 function scheduleBeat(time, beatIndex) {
   if (beatIndex < 4) {
     playHiHat(time);
@@ -206,22 +191,12 @@ function scheduleBeat(time, beatIndex) {
   const chordInCycle = Math.floor(cycleBeat / 4) % 4;
   const chord = CHORDS[chordInCycle];
   const beatInBar = cycleBeat % 4;
-
   playHiHat(time);
   playHiHat(time + BEAT_SEC / 2);
-
-  if (beatInBar === 2) {
-    playKick(time);
-    playSnare(time);
-  }
-  if (beatInBar === 1 || beatInBar === 3) {
-    playSkankChord(time, chord.freqs);
-  }
-  if (beatInBar === 0) {
-    playBassNote(time, chord.bassFreq, BEAT_SEC * 3.5);
-  }
+  if (beatInBar === 2) { playKick(time); playSnare(time); }
+  if (beatInBar === 1 || beatInBar === 3) playSkankChord(time, chord.freqs);
+  if (beatInBar === 0) playBassNote(time, chord.bassFreq, BEAT_SEC * 3.5);
 }
-
 function scheduler() {
   if (!audioReady || game.state !== 'playing') return;
   const ahead = 1.5;
@@ -237,8 +212,7 @@ function scheduler() {
 // ======================================================
 //   PARTICLES / FLOATERS / SMOKE / SNOW
 // ======================================================
-let particles = [];
-let floaters = [];
+let particles = [], floaters = [];
 const smokeParticles = [];
 
 function burst(x, y, color, n = 12) {
@@ -253,11 +227,9 @@ function burst(x, y, color, n = 12) {
     });
   }
 }
-
 function floatText(x, y, text, color) {
   floaters.push({ x, y, text, color, life: 0.95, maxLife: 0.95, vy: -65 });
 }
-
 function emitSmoke() {
   if (smokeParticles.length >= 34) return;
   smokeParticles.push({
@@ -387,35 +359,29 @@ function handleTapInLane(lane) {
   handleHit(best.chord);
 }
 
-function releaseKey(chordIndex) {
-  keyPressed[chordIndex] = false;
-}
+function releaseKey(chordIndex) { keyPressed[chordIndex] = false; }
 
 // ======================================================
 //   UPDATE
 // ======================================================
 function update(dt) {
   for (let i = 0; i < 3; i++) laneFlash[i] = Math.max(0, laneFlash[i] - dt * 5);
-
   for (const s of snow) {
     s.y += s.vy * dt; s.x += s.vx * dt;
     if (s.y > H) { s.y = -5; s.x = Math.random() * W; }
     if (s.x < -5) s.x = W + 5; if (s.x > W + 5) s.x = -5;
   }
-
   emitSmoke();
   for (let i = smokeParticles.length - 1; i >= 0; i--) {
     const p = smokeParticles[i];
     p.x += p.vx * dt; p.y += p.vy * dt; p.life += dt;
     if (p.life >= p.maxLife) smokeParticles.splice(i, 1);
   }
-
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; p.life -= dt;
     if (p.life <= 0) particles.splice(i, 1);
   }
-
   for (let i = floaters.length - 1; i >= 0; i--) {
     const f = floaters[i];
     f.y += f.vy * dt; f.life -= dt;
@@ -423,7 +389,6 @@ function update(dt) {
   }
 
   if (game.state !== 'playing') return;
-
   scheduler();
 
   const now = performance.now() - game.startTime;
@@ -436,7 +401,6 @@ function update(dt) {
       floatText(cx, HIT_ZONE_Y, 'MISS', '#e63946');
     }
   }
-
   if (game.processed >= TOTAL_NOTES) game.state = 'end';
 }
 
@@ -486,6 +450,7 @@ function render() {
 
   drawTree();
   drawSnowman();
+  drawRedSack();
   drawRastaman();
   drawProBono();
   drawLanes();
@@ -518,6 +483,7 @@ function render() {
   else if (game.state === 'end') drawEndScreen();
 }
 
+// ---------- PROBONO ----------
 function drawProBono() {
   for (const p of smokeParticles) {
     const t = p.life / p.maxLife;
@@ -544,6 +510,7 @@ function drawProBono() {
   ctx.restore();
 }
 
+// ---------- TREE ----------
 function drawTree() {
   const treeX = 130;
   const starPulse = 0.75 + 0.25 * Math.sin(performance.now() / 250);
@@ -565,7 +532,6 @@ function drawTree() {
     ctx.lineTo(treeX - t.halfW, t.baseY);
     ctx.lineTo(treeX + t.halfW, t.baseY);
     ctx.closePath(); ctx.fill();
-
     ctx.fillStyle = 'rgba(0,0,0,0.15)';
     ctx.beginPath();
     ctx.moveTo(treeX, t.apexY);
@@ -615,6 +581,7 @@ function drawTree() {
   }
 }
 
+// ---------- SNOWMAN ----------
 function drawSnowman() {
   const beatPhase = game.state === 'playing'
     ? (performance.now() - game.startTime) / BEAT_MS * Math.PI * 2
@@ -626,9 +593,7 @@ function drawSnowman() {
   ctx.translate(x, y);
 
   ctx.fillStyle = 'rgba(0,0,0,0.15)';
-  ctx.beginPath();
-  ctx.ellipse(0, bounce + 5, 35, 8, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, bounce + 5, 35, 8, 0, 0, Math.PI * 2); ctx.fill();
 
   ctx.fillStyle = '#f0f5ff';
   ctx.strokeStyle = '#aab8cc'; ctx.lineWidth = 1.5;
@@ -654,7 +619,6 @@ function drawSnowman() {
   for (let i = 0; i < 3; i++) {
     ctx.beginPath(); ctx.arc(0, -30 - i * 10, 2.2, 0, Math.PI * 2); ctx.fill();
   }
-
   ctx.fillStyle = '#111';
   ctx.fillRect(-14, -110, 28, 4);
   ctx.fillRect(-10, -125, 20, 15);
@@ -672,22 +636,96 @@ function drawSnowman() {
   ctx.restore();
 }
 
+// ---------- RED SACK (на земле рядом с Дедом) ----------
+function drawRedSack() {
+  const beatPhase = game.state === 'playing'
+    ? (performance.now() - game.startTime) / BEAT_MS * Math.PI * 2 : 0;
+  const sway = Math.sin(beatPhase + Math.PI) * 0.05;
+  const bob = Math.sin(beatPhase + Math.PI) * 3;
+
+  const x = 675;
+  const y = GROUND_Y - 2 + bob;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(sway);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(0, 4, 42, 9, 0, 0, Math.PI * 2); ctx.fill();
+
+  const sackGrad = ctx.createRadialGradient(-6, -60, 6, 0, -30, 52);
+  sackGrad.addColorStop(0, '#ff5566');
+  sackGrad.addColorStop(1, '#a80d20');
+  ctx.fillStyle = sackGrad;
+  ctx.beginPath();
+  ctx.moveTo(-4, -70);
+  ctx.bezierCurveTo(-42, -60, -55, -20, -45, 0);
+  ctx.bezierCurveTo(-36, 14, 36, 14, 45, 0);
+  ctx.bezierCurveTo(55, -20, 42, -60, 4, -70);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#7a0a18'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx.beginPath(); ctx.ellipse(-22, -32, 10, 24, -0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  ctx.beginPath(); ctx.ellipse(-2, -58, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#ffd60a';
+  ctx.beginPath(); ctx.ellipse(0, -68, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#c99900';
+  ctx.beginPath(); ctx.ellipse(0, -68, 7, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#ffd60a';
+  ctx.beginPath(); ctx.arc(0, -75, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#c99900'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(0, -75, 3.5, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-3, -74); ctx.quadraticCurveTo(-14, -78, -18, -70);
+  ctx.moveTo(3, -74); ctx.quadraticCurveTo(14, -78, 18, -70);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffd60a';
+  const stars = [[-22, -15], [8, -40], [22, -18], [-8, -52], [15, -55], [-15, -25], [28, -45]];
+  for (const [sx, sy] of stars) {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a1 = i * Math.PI * 2 / 5 - Math.PI / 2;
+      const x1 = Math.cos(a1) * 3.5, y1 = Math.sin(a1) * 3.5;
+      if (i === 0) ctx.moveTo(x1, y1); else ctx.lineTo(x1, y1);
+      const a2 = a1 + Math.PI / 5;
+      ctx.lineTo(Math.cos(a2) * 1.6, Math.sin(a2) * 1.6);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ======================================================
+//   RASTAMAN with BASS GUITAR in BOTH HANDS  ★ НОВАЯ ВЕРСИЯ ★
+// ======================================================
 function drawRastaman() {
   const beatPhase = game.state === 'playing'
     ? (performance.now() - game.startTime) / BEAT_MS * Math.PI * 2 : 0;
   const bob = Math.sin(beatPhase) * 6;
   const headBob = Math.sin(beatPhase + 1) * 3;
   const bassBob = Math.sin(beatPhase + Math.PI / 2) * 4;
+  const bassTilt = Math.sin(beatPhase) * 0.04;
 
   const x = 770, y = GROUND_Y + bob * 0.4;
 
   ctx.save();
   ctx.translate(x, y);
 
+  // Shadow
   ctx.fillStyle = 'rgba(0,0,0,0.25)';
   ctx.beginPath(); ctx.ellipse(0, 5, 55, 12, 0, 0, Math.PI * 2); ctx.fill();
 
-  // ГОЛЫЕ НОГИ
+  // === LEGS (bare) ===
   ctx.fillStyle = '#8b5a3c';
   ctx.fillRect(-24, -32, 20, 34);
   ctx.fillRect(4, -32, 20, 34);
@@ -697,11 +735,12 @@ function drawRastaman() {
   ctx.fillStyle = 'rgba(0,0,0,0.1)';
   ctx.beginPath(); ctx.arc(-14, -16, 5, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(14, -16, 5, 0, Math.PI * 2); ctx.fill();
+  // Shorts
   ctx.fillStyle = '#e63946';
   ctx.fillRect(-28, -42, 26, 14);
   ctx.fillRect(2, -42, 26, 14);
 
-  // Тело
+  // === TORSO ===
   ctx.fillStyle = '#2a9d8f';
   ctx.fillRect(-40, -125, 80, 86);
   ctx.fillStyle = '#e63946'; ctx.fillRect(-40, -125, 80, 13);
@@ -709,17 +748,183 @@ function drawRastaman() {
   ctx.fillStyle = '#06d6a0'; ctx.fillRect(-40, -101, 80, 6);
   ctx.fillStyle = '#3a2a1a'; ctx.fillRect(-40, -58, 80, 7);
 
-  ctx.fillStyle = '#2a9d8f';
-  ctx.fillRect(-58, -108 + bob * 0.3, 20, 35);
-  ctx.fillStyle = '#8b5a3c';
-  ctx.beginPath(); ctx.arc(-48, -73 + bob * 0.3, 9, 0, Math.PI * 2); ctx.fill();
+  // === BASS GUITAR (in front of torso) ===
+  ctx.save();
+  ctx.translate(0, bassBob);
+  ctx.rotate(bassTilt);
 
-  ctx.fillStyle = '#2a9d8f';
-  ctx.fillRect(38, -113 + bassBob, 20, 35);
-  ctx.fillStyle = '#8b5a3c';
-  ctx.beginPath(); ctx.arc(48, -78 + bassBob, 9, 0, Math.PI * 2); ctx.fill();
+  // --- NECK (diagonal from body up-left to headstock) ---
+  ctx.fillStyle = '#4a3320';
+  ctx.beginPath();
+  ctx.moveTo(30, -97);        // top edge at body
+  ctx.lineTo(-80, -120);      // top edge at headstock
+  ctx.lineTo(-80, -105);      // bottom edge at headstock
+  ctx.lineTo(30, -82);        // bottom edge at body
+  ctx.closePath();
+  ctx.fill();
 
-  // Голова
+  // Frets
+  ctx.strokeStyle = '#c8c8c8';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 8; i++) {
+    const t = i / 8;
+    const topX = 30 + (-80 - 30) * t;
+    const topY = -97 + (-120 + 97) * t;
+    const botX = 30 + (-80 - 30) * t;
+    const botY = -82 + (-105 + 82) * t;
+    ctx.beginPath();
+    ctx.moveTo(topX, topY);
+    ctx.lineTo(botX, botY);
+    ctx.stroke();
+  }
+  // Позиционные точки на грифе (dot markers)
+  ctx.fillStyle = '#f0f0f0';
+  for (const t of [0.375, 0.625, 0.875]) {
+    const mx = 30 + (-80 - 30) * t;
+    const my = -90.5 + (-112.5 + 90.5) * t;
+    ctx.beginPath();
+    ctx.arc(mx, my, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // --- HEADSTOCK ---
+  ctx.fillStyle = '#1a1a1a';
+  ctx.beginPath();
+  ctx.moveTo(-80, -120);
+  ctx.lineTo(-102, -126);
+  ctx.lineTo(-102, -112);
+  ctx.lineTo(-80, -105);
+  ctx.closePath();
+  ctx.fill();
+
+  // Tuning pegs (left side, 4)
+  ctx.fillStyle = '#b8b8b8';
+  for (let i = 0; i < 4; i++) {
+    const py = -123 + i * 3.5;
+    ctx.beginPath();
+    ctx.arc(-105, py, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Tuning pegs (top edge, 4 tiny)
+  ctx.fillStyle = '#8a8a8a';
+  for (let i = 0; i < 4; i++) {
+    const py = -123 + i * 3.5;
+    ctx.beginPath();
+    ctx.arc(-80, py - 3, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // --- BODY (pear shape) ---
+  const bodyGrad = ctx.createRadialGradient(45, -95, 5, 55, -78, 45);
+  bodyGrad.addColorStop(0, '#d33a3a');
+  bodyGrad.addColorStop(1, '#6a1010');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(22, -95);
+  ctx.bezierCurveTo(42, -105, 74, -102, 84, -82);
+  ctx.bezierCurveTo(94, -62, 78, -42, 56, -47);
+  ctx.bezierCurveTo(38, -52, 26, -62, 22, -80);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#3a0808'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  // Highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(64, -92, 14, 7, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Dark area near bottom
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(72, -62, 10, 8, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // --- PICKUP ---
+  ctx.fillStyle = '#1a1a1a';
+  ctx.fillRect(42, -88, 18, 8);
+  ctx.fillStyle = '#333';
+  ctx.fillRect(43, -86, 16, 4);
+  // Pole pieces
+  ctx.fillStyle = '#888';
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath();
+    ctx.arc(46 + i * 4, -84, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // --- BRIDGE ---
+  ctx.fillStyle = '#3a3a3a';
+  ctx.fillRect(56, -70, 14, 6);
+  ctx.fillStyle = '#888';
+  for (let i = 0; i < 4; i++) {
+    ctx.fillRect(58, -69 + i * 1.3, 10, 0.8);
+  }
+
+  // --- STRINGS (4 strings from headstock to bridge) ---
+  ctx.strokeStyle = '#d8d8d8';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 4; i++) {
+    const offset = i * 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-100, -122 + offset);
+    ctx.lineTo(62, -68 + offset);
+    ctx.stroke();
+  }
+
+  ctx.restore();  // end bass guitar transform
+
+  // === ARMS (thick strokes with round caps) ===
+  ctx.strokeStyle = '#2a9d8f';
+  ctx.lineWidth = 18;
+  ctx.lineCap = 'round';
+
+  // LEFT ARM — shoulder → neck of bass (fretting hand)
+  ctx.beginPath();
+  ctx.moveTo(-30, -115);
+  ctx.quadraticCurveTo(-55, -100 + bob * 0.3, -55, -107 + bob * 0.3);
+  ctx.stroke();
+
+  // RIGHT ARM — shoulder → bass body (plucking hand)
+  ctx.beginPath();
+  ctx.moveTo(30, -115);
+  ctx.quadraticCurveTo(55, -95, 50, -72 + bassBob);
+  ctx.stroke();
+
+  // === HANDS on top of bass ===
+  // Left hand — fretting on the neck
+  ctx.fillStyle = '#8b5a3c';
+  ctx.beginPath();
+  ctx.arc(-55, -107 + bob * 0.3, 11, 0, Math.PI * 2);
+  ctx.fill();
+  // Fingers wrapping the neck (4 small ovals on top)
+  ctx.fillStyle = '#7a4a2c';
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath();
+    ctx.ellipse(-60 + i * 5, -101 + bob * 0.3, 3.2, 4.5, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Right hand — plucking near pickup/bridge
+  ctx.fillStyle = '#8b5a3c';
+  ctx.beginPath();
+  ctx.arc(50, -72 + bassBob, 11, 0, Math.PI * 2);
+  ctx.fill();
+  // Fingers plucking strings
+  ctx.fillStyle = '#7a4a2c';
+  ctx.beginPath();
+  ctx.ellipse(54, -66 + bassBob, 4, 5, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(47, -63 + bassBob, 4, 5, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  // Thumb
+  ctx.fillStyle = '#7a4a2c';
+  ctx.beginPath();
+  ctx.ellipse(44, -76 + bassBob, 4, 3, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // === HEAD ===
   ctx.save();
   ctx.translate(0, -152);
   ctx.rotate(Math.sin(beatPhase) * 0.08 + headBob * 0.02);
@@ -728,6 +933,7 @@ function drawRastaman() {
   ctx.fillRect(-9, 5, 18, 14);
   ctx.beginPath(); ctx.arc(0, -20, 30, 0, Math.PI * 2); ctx.fill();
 
+  // Dreads
   ctx.fillStyle = '#2a1a0a';
   for (let i = 0; i < 9; i++) {
     const dx = -24 + i * 6;
@@ -737,12 +943,13 @@ function drawRastaman() {
     ctx.fill();
   }
 
-  ctx.fillStyle = '#e63946';
+  // Rasta hat — GREEN top, YELLOW middle, RED bottom
+  ctx.fillStyle = '#22aa44';
   ctx.beginPath(); ctx.arc(0, -38, 33, Math.PI, 0); ctx.fill();
-  ctx.fillStyle = '#ffd60a'; ctx.fillRect(-33, -38, 66, 9);
-  ctx.fillStyle = '#06d6a0'; ctx.fillRect(-33, -29, 66, 7);
-  ctx.fillStyle = '#4361ee'; ctx.fillRect(-33, -22, 66, 5);
+  ctx.fillStyle = '#ffd60a'; ctx.fillRect(-33, -38, 66, 11);
+  ctx.fillStyle = '#e63946'; ctx.fillRect(-33, -27, 66, 8);
 
+  // Glasses
   ctx.fillStyle = '#111';
   ctx.beginPath();
   ctx.arc(-11, -20, 10, 0, Math.PI * 2);
@@ -750,6 +957,7 @@ function drawRastaman() {
   ctx.fill();
   ctx.fillRect(-11, -22, 22, 3);
 
+  // Beard
   ctx.fillStyle = '#f0f0f5';
   ctx.beginPath();
   ctx.moveTo(-24, -6);
@@ -763,38 +971,10 @@ function drawRastaman() {
   ctx.beginPath(); ctx.ellipse(9, -2, 11, 5, 0.3, 0, Math.PI * 2); ctx.fill();
 
   ctx.restore();
-
-  // Бас
-  ctx.save();
-  ctx.translate(58, -85 + bassBob);
-  ctx.rotate(-0.35 + Math.sin(beatPhase) * 0.1);
-
-  ctx.fillStyle = '#3a2a1a';
-  ctx.fillRect(0, -8, 75, 8);
-  ctx.fillStyle = '#888';
-  for (let i = 1; i < 6; i++) ctx.fillRect(i * 12, -8, 1, 8);
-  ctx.fillStyle = '#1a1a1a';
-  ctx.fillRect(73, -13, 15, 18);
-  ctx.fillStyle = '#666';
-  ctx.fillRect(75, -17, 3, 6);
-
-  ctx.fillStyle = '#8b1a1a';
-  ctx.beginPath(); ctx.ellipse(95, -4, 28, 22, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#5a0a0a';
-  ctx.beginPath(); ctx.arc(95, -4, 5, 0, Math.PI * 2); ctx.fill();
-
-  ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1;
-  for (let i = 0; i < 4; i++) {
-    ctx.beginPath();
-    ctx.moveTo(73, -5 + i * 2.2);
-    ctx.lineTo(-5, -5 + i * 2.2);
-    ctx.stroke();
-  }
-
-  ctx.restore();
   ctx.restore();
 }
 
+// ---------- LANES ----------
 function drawLanes() {
   for (let i = 0; i < LANES; i++) {
     const x = LANE_START_X + i * LANE_WIDTH;
@@ -819,7 +999,6 @@ function drawLanes() {
       ctx.globalAlpha = 1;
     }
 
-    // Шапка дорожки — только цветная полоса, без надписи
     ctx.fillStyle = color;
     ctx.globalAlpha = 0.9;
     ctx.fillRect(x, SPAWN_Y - 14, LANE_WIDTH, 14);
@@ -833,9 +1012,9 @@ function drawLanes() {
   ctx.stroke();
 }
 
+// ---------- NOTES ----------
 function drawNotes() {
   const now = performance.now() - game.startTime;
-
   for (const n of game.notes) {
     if (n.hit || n.missed) continue;
     const timeUntil = n.targetTime - now;
@@ -852,7 +1031,6 @@ function drawNotes() {
 
     ctx.shadowColor = chord.glow;
     ctx.shadowBlur = 22;
-
     ctx.fillStyle = chord.color;
     ctx.beginPath(); ctx.arc(cx, y, 23, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
@@ -864,7 +1042,6 @@ function drawNotes() {
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(cx, y, 23, 0, Math.PI * 2); ctx.stroke();
 
-    // Без названия аккорда — только цветная точка в центре
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.beginPath(); ctx.arc(cx, y, 4, 0, Math.PI * 2); ctx.fill();
 
@@ -872,6 +1049,7 @@ function drawNotes() {
   }
 }
 
+// ---------- HIT ZONE ----------
 function drawHitZone() {
   const beatPhase = game.state === 'playing'
     ? (performance.now() - game.startTime) / BEAT_MS : 0;
@@ -895,12 +1073,12 @@ function drawHitZone() {
   }
 }
 
+// ---------- KEYS ----------
 function drawKeys() {
   const keyY = 492;
   for (let i = 0; i < 4; i++) {
     const chord = CHORDS[i];
-    const w = 100;
-    const gap = 10;
+    const w = 100, gap = 10;
     const totalW = 4 * w + 3 * gap;
     const x = W / 2 - totalW / 2 + i * (w + gap);
     const pressed = keyPressed[i];
@@ -912,7 +1090,6 @@ function drawKeys() {
     ctx.lineWidth = pressed ? 3 : 1.5;
     ctx.beginPath(); ctx.roundRect(x, keyY, w, 34, 6); ctx.stroke();
 
-    // Только клавиша, без названия аккорда
     ctx.fillStyle = pressed ? '#000' : chord.color;
     ctx.font = 'bold 18px sans-serif';
     ctx.textAlign = 'center';
@@ -921,6 +1098,7 @@ function drawKeys() {
   }
 }
 
+// ---------- PROGRESS ----------
 function drawProgress() {
   const prog = Math.min(1, game.hits / TOTAL_NOTES);
   const barX = LANE_START_X;
@@ -939,6 +1117,7 @@ function drawProgress() {
   ctx.beginPath(); ctx.roundRect(barX, barY, barW * prog, barH, 3); ctx.fill();
 }
 
+// ---------- HUD ----------
 function drawHUD() {
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.beginPath(); ctx.roundRect(12, 495, 130, 48, 8); ctx.fill();
@@ -961,36 +1140,34 @@ function drawHUD() {
   ctx.textAlign = 'left';
 }
 
+// ---------- START SCREEN ----------
 function drawStartScreen() {
   ctx.fillStyle = 'rgba(0,0,0,0.85)';
   ctx.fillRect(0, 0, W, H);
-
   ctx.textAlign = 'center';
 
-  // Заголовок — только два слова
   ctx.fillStyle = '#ffd60a';
-  ctx.font = 'bold 64px sans-serif';
+  ctx.font = 'bold 66px sans-serif';
   ctx.shadowColor = '#ffd60a'; ctx.shadowBlur = 30;
-  ctx.fillText('Beat game', W / 2, H / 2 - 30);
+  ctx.fillText('ProBonoGame', W / 2, H / 2 - 30);
   ctx.shadowBlur = 0;
 
   ctx.fillStyle = '#06d6a0';
-  ctx.font = 'bold 34px sans-serif';
+  ctx.font = 'bold 38px sans-serif';
   ctx.shadowColor = '#06d6a0'; ctx.shadowBlur = 18;
-  ctx.fillText('Probono Christmas', W / 2, H / 2 + 25);
+  ctx.fillText('Reggae New Year', W / 2, H / 2 + 30);
   ctx.shadowBlur = 0;
 
-  // Небольшая подсказка
   ctx.fillStyle = '#e63946';
-  ctx.font = 'bold 22px sans-serif';
+  ctx.font = 'bold 20px sans-serif';
   const pulse = 0.6 + 0.4 * Math.sin(Date.now() / 350);
   ctx.globalAlpha = pulse;
-  ctx.fillText('Нажми ПРОБЕЛ или кликни', W / 2, H - 60);
+  ctx.fillText('Нажми ПРОБЕЛ или кликни', W / 2, H - 50);
   ctx.globalAlpha = 1;
-
   ctx.textAlign = 'left';
 }
 
+// ---------- END SCREEN ----------
 function drawEndScreen() {
   ctx.fillStyle = 'rgba(0,0,0,0.85)';
   ctx.fillRect(0, 0, W, H);
@@ -1024,12 +1201,12 @@ function drawEndScreen() {
 
   const statY = 235;
   const stats = [
-    ['ОЧКИ',        game.score,                  '#ffd60a'],
+    ['ОЧКИ',        game.score,                    '#ffd60a'],
     ['ПОПАДАНИЙ',   `${game.hits}/${TOTAL_NOTES}`, '#06d6a0'],
-    ['МАКС. КОМБО', `${game.maxCombo}x`,          '#4361ee'],
-    ['PERFECT',     game.perfect,                 '#ffd60a'],
-    ['GOOD',        game.good,                    '#06d6a0'],
-    ['MISS',        game.misses,                  '#e63946'],
+    ['МАКС. КОМБО', `${game.maxCombo}x`,           '#4361ee'],
+    ['PERFECT',     game.perfect,                  '#ffd60a'],
+    ['GOOD',        game.good,                     '#06d6a0'],
+    ['MISS',        game.misses,                   '#e63946'],
   ];
   for (let i = 0; i < stats.length; i++) {
     const col = i % 3;
@@ -1053,7 +1230,6 @@ function drawEndScreen() {
   ctx.textAlign = 'left';
 }
 
-// polyfill
 if (!CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
     if (w < 2 * r) r = w / 2;
@@ -1074,44 +1250,32 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
 // ======================================================
 window.addEventListener('keydown', e => {
   if (e.repeat) return;
-
   if (game.state !== 'playing' && (e.code === 'Space' || e.code === 'Enter')) {
-    e.preventDefault();
-    startGame();
-    return;
+    e.preventDefault(); startGame(); return;
   }
   const chord = KEY_TO_CHORD[e.code];
-  if (chord !== undefined) {
-    e.preventDefault();
-    handleHit(chord);
-  }
+  if (chord !== undefined) { e.preventDefault(); handleHit(chord); }
 });
-
 window.addEventListener('keyup', e => {
   const chord = KEY_TO_CHORD[e.code];
   if (chord !== undefined) releaseKey(chord);
 });
-
 canvas.addEventListener('click', () => {
   if (game.state !== 'playing') startGame();
 });
-
 canvas.addEventListener('touchstart', e => {
   e.preventDefault();
   if (game.state !== 'playing') { startGame(); return; }
-
   const rect = canvas.getBoundingClientRect();
   for (const touch of e.touches) {
     const x = (touch.clientX - rect.left) * (W / rect.width);
     const y = (touch.clientY - rect.top) * (H / rect.height);
-
     if (y > SPAWN_Y - 10 && y < HIT_ZONE_Y + 60) {
       const lane = Math.floor((x - LANE_START_X) / LANE_WIDTH);
       if (lane >= 0 && lane < LANES) handleTapInLane(lane);
     }
   }
 }, { passive: false });
-
 canvas.addEventListener('touchend', e => {
   e.preventDefault();
   if (game.state !== 'playing') return;
